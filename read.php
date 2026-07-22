@@ -1,8 +1,11 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/auth.php';
 
+require_login();
+
+$currentUser = current_user();
 $dogruns = db_fetch_dogruns();
 
 function h(string $value): string
@@ -208,6 +211,18 @@ function display_dogrun_name(string $name): string
             color: #243b30;
         }
 
+        .auth-status {
+            display: inline-flex;
+            align-items: center;
+            min-height: 38px;
+            margin-top: 16px;
+            padding: 0 14px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            font-weight: 700;
+        }
+
         main {
             width: min(1180px, calc(100% - 32px));
             margin: 28px auto 56px;
@@ -363,10 +378,19 @@ function display_dogrun_name(string $name): string
         <p>場所ごとの投稿履歴を集計し、星5つ評価で表示します。</p>
         <nav>
             <a href="index.php">新しく登録</a>
+            <a class="secondary" href="logout.php">ログアウト</a>
         </nav>
+        <?php if ($currentUser !== null && ((int)$currentUser['is_admin']) === 1): ?>
+            <div class="auth-status">管理者_<?php echo h((string)$currentUser['name']); ?>さん、こんにちは。</div>
+        <?php elseif ($currentUser !== null): ?>
+            <div class="auth-status"><?php echo h((string)$currentUser['name']); ?>さん、こんにちは。</div>
+        <?php endif; ?>
     </header>
 
     <main>
+        <?php if (($_GET['error'] ?? '') === 'permission'): ?>
+            <div class="notice">更新・削除は管理者ユーザーだけ利用できます。</div>
+        <?php endif; ?>
         <?php if (isset($_GET['saved'])): ?>
             <div class="notice">登録しました。場所情報は固定し、今回の回答を履歴として追加しています。</div>
         <?php endif; ?>
@@ -446,10 +470,12 @@ function display_dogrun_name(string $name): string
                                     <?php endif; ?>
                                 <?php endforeach; ?>
                             </div>
-                            <div class="actions">
-                                <a class="action-link" href="update.php?id=<?php echo urlencode((string)$dogrun['id']); ?>">更新</a>
-                                <a class="action-link danger" href="delete.php?id=<?php echo urlencode((string)$dogrun['id']); ?>">削除</a>
-                            </div>
+                            <?php if (is_admin()): ?>
+                                <div class="actions">
+                                    <a class="action-link" href="update.php?id=<?php echo urlencode((string)$dogrun['id']); ?>">更新</a>
+                                    <a class="action-link danger" href="delete.php?id=<?php echo urlencode((string)$dogrun['id']); ?>">削除</a>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     </article>
                 <?php endforeach; ?>

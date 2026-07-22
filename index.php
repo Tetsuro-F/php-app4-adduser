@@ -1,10 +1,18 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/auth.php';
+
+require_login();
 
 $error = (string)($_GET['error'] ?? '');
+$currentUser = current_user();
 $dogruns = db_fetch_dogruns();
+
+function h(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+}
 
 if (($_GET['action'] ?? '') === 'search') {
     header('Content-Type: application/json; charset=UTF-8');
@@ -192,6 +200,18 @@ if (($_GET['action'] ?? '') === 'search') {
             color: #243b30;
         }
 
+        .auth-status {
+            display: inline-flex;
+            align-items: center;
+            min-height: 38px;
+            margin-top: 16px;
+            padding: 0 14px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            font-weight: 700;
+        }
+
         .button:disabled {
             background: #9aa79d;
             cursor: not-allowed;
@@ -362,7 +382,13 @@ if (($_GET['action'] ?? '') === 'search') {
         <nav>
             <a href="index.php">登録</a>
             <a class="secondary" href="read.php">一覧を見る</a>
+            <a class="secondary" href="logout.php">ログアウト</a>
         </nav>
+        <?php if ($currentUser !== null && ((int)$currentUser['is_admin']) === 1): ?>
+            <div class="auth-status">管理者_<?php echo h((string)$currentUser['name']); ?>さん、こんにちは。</div>
+        <?php elseif ($currentUser !== null): ?>
+            <div class="auth-status"><?php echo h((string)$currentUser['name']); ?>さん、こんにちは。</div>
+        <?php endif; ?>
     </header>
 
     <main>

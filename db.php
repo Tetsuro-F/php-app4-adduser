@@ -369,3 +369,37 @@ function db_delete_dogrun(string $id): void
         throw $exception;
     }
 }
+
+function db_find_user_by_id(int $id): ?array
+{
+    $stmt = db_connection()->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
+    $stmt->execute([':id' => $id]);
+    $user = $stmt->fetch();
+
+    return is_array($user) ? $user : null;
+}
+
+function db_find_user_by_login_id(string $loginId): ?array
+{
+    $stmt = db_connection()->prepare('SELECT * FROM users WHERE login_id = :login_id LIMIT 1');
+    $stmt->execute([':login_id' => $loginId]);
+    $user = $stmt->fetch();
+
+    return is_array($user) ? $user : null;
+}
+
+function db_create_user(string $name, string $loginId, string $passwordHash, bool $isAdmin): int
+{
+    $stmt = db_connection()->prepare(
+        'INSERT INTO users (name, login_id, password_hash, is_admin)
+         VALUES (:name, :login_id, :password_hash, :is_admin)'
+    );
+    $stmt->execute([
+        ':name' => $name,
+        ':login_id' => $loginId,
+        ':password_hash' => $passwordHash,
+        ':is_admin' => $isAdmin ? 1 : 0,
+    ]);
+
+    return (int)db_connection()->lastInsertId();
+}
